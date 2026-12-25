@@ -1,8 +1,10 @@
 # TAU-CSC 307 Holiday Practical — Flutter Apps
 
-**Name:** Your Full Name  
-**Matric No.:** 22/CS/001  
+**Name:** Ochidi Nafiu Muhammed  
+**Matric No.:** 24/10MSS055  
 **Department:** Software Engineering  
+**GitHub:** [@MODEV02428](https://github.com/MODEV02428)  
+**Repository:** `tau-csc307-holiday-2410mss055`  
 **Flutter version:** 3.50.4 (stable) • Dart 3.14.4  
 **Platform used for screenshots:** Android 16 (API 36), Pixel 7 emulator (1080 × 2400)
 
