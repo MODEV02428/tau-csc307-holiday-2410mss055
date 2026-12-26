@@ -1,344 +1,359 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/student.dart';
+import '../theme/app_theme.dart';
 
-/// The main identity card: avatar, name, matric number, department and level.
+/// A soft modern ID card: a rounded plum banner with an overlapping circular
+/// avatar, centred name, level pill, department and a tinted matric panel.
 class StudentIdCard extends StatelessWidget {
   const StudentIdCard({super.key, required this.student});
 
   final StudentProfile student;
 
-  static const List<Color> _cardGradient = [
-    Color(0xFF0A443D),
-    Color(0xFF0F6B5C),
-    Color(0xFF1A8C77),
-  ];
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 680;
+        final isSmall = constraints.maxWidth < 340;
+        final headerHeight = isWide ? 108.0 : 76.0;
+        final avatarRadius = isWide ? 54.0 : 38.0;
+        final avatarSize = avatarRadius * 2 + 8;
+
+        return Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+            border: Border.all(color: colors.outlineVariant, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.plum.withValues(alpha: isDark ? 0.35 : 0.10),
+                blurRadius: 32,
+                offset: const Offset(0, 14),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  _HeroBanner(height: headerHeight, isWide: isWide),
+                  Positioned(
+                    top: headerHeight - avatarSize / 2,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: _InitialsAvatar(
+                        initials: student.initials,
+                        radius: avatarRadius,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: avatarSize / 2 + (isWide ? 16 : 12)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isWide ? 36 : 18,
+                  0,
+                  isWide ? 36 : 18,
+                  isWide ? 26 : 18,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      student.fullName,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: isWide ? 48 : (isSmall ? 28 : 32),
+                        fontWeight: FontWeight.w900,
+                        height: 1.04,
+                        letterSpacing: isWide ? -1.8 : -1.1,
+                      ),
+                    ),
+                    SizedBox(height: isWide ? 16 : 10),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        _LevelPill(level: student.level),
+                        Text(
+                          student.department,
+                          style: TextStyle(
+                            color: colors.onSurface.withValues(alpha: 0.72),
+                            fontSize: isWide ? 17 : 15,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: isWide ? 18 : 14),
+                    _MatricPanel(
+                      matricNumber: student.matricNumber,
+                      isSmall: isSmall,
+                      isWide: isWide,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.height, required this.isWide});
+
+  final double height;
+  final bool isWide;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
+      height: height,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
+          colors: [AppTheme.plumDeep, AppTheme.plum],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: _cardGradient,
         ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0A443D).withValues(alpha: 0.22),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
-          ),
-        ],
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.cardRadius),
+        ),
       ),
-      child: Stack(
-        children: [
-          // Soft circles keep the card from feeling flat.
-          Positioned(
-            top: -52,
-            right: -38,
-            child: _SoftCircle(size: 170, opacity: 0.10),
-          ),
-          Positioned(
-            bottom: -64,
-            left: -36,
-            child: _SoftCircle(size: 150, opacity: 0.07),
-          ),
-          Positioned(
-            top: 26,
-            right: 24,
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  width: 1.5,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.cardRadius),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -26,
+              top: -32,
+              child: Container(
+                width: 124,
+                height: 124,
+                decoration: BoxDecoration(
+                  color: AppTheme.apricot.withValues(alpha: 0.22),
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 520;
-
-                if (isWide) {
-                  return Row(
-                    children: [
-                      _Avatar(initials: student.initials, size: 112),
-                      const SizedBox(width: 26),
-                      Expanded(
-                        child: _IdentityDetails(
-                          student: student,
-                          alignStart: true,
-                        ),
-                      ),
-                    ],
-                  );
-                }
-
-                return Column(
-                  children: [
-                    _Avatar(initials: student.initials, size: 96),
-                    const SizedBox(height: 18),
-                    _IdentityDetails(student: student, alignStart: false),
-                  ],
-                );
-              },
+            Positioned(
+              right: 74,
+              bottom: -34,
+              child: Container(
+                width: 86,
+                height: 86,
+                decoration: BoxDecoration(
+                  color: AppTheme.surface.withValues(alpha: 0.09),
+                  shape: BoxShape.circle,
+                ),
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                isWide ? 28 : 20,
+                isWide ? 22 : 18,
+                isWide ? 28 : 20,
+                0,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'STUDENT DIGITAL ID',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.surface.withValues(alpha: 0.86),
+                        fontSize: isWide ? 12 : 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: isWide ? 1.5 : 1.1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppTheme.surface.withValues(alpha: 0.26),
+                      ),
+                    ),
+                    child: const Text(
+                      'TAU',
+                      style: TextStyle(
+                        color: AppTheme.surface,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _IdentityDetails extends StatelessWidget {
-  const _IdentityDetails({required this.student, required this.alignStart});
-
-  final StudentProfile student;
-  final bool alignStart;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignStart
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'STUDENT IDENTITY',
-          textAlign: alignStart ? TextAlign.start : TextAlign.center,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.72),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2.1,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          student.fullName,
-          textAlign: alignStart ? TextAlign.start : TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            height: 1.15,
-            letterSpacing: -0.4,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _MatricPill(matricNumber: student.matricNumber),
-        const SizedBox(height: 18),
-        Wrap(
-          alignment: alignStart ? WrapAlignment.start : WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _GlassChip(
-              icon: Icons.apartment_rounded,
-              label: student.department,
-            ),
-            _LevelBadge(level: student.level),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials, required this.size});
+class _InitialsAvatar extends StatelessWidget {
+  const _InitialsAvatar({required this.initials, required this.radius});
 
   final String initials;
-  final double size;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Semantics(
       label: 'Profile avatar',
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF6C56F), Color(0xFFDE9430)],
-                ),
-              ),
-            ),
-            Container(
-              width: size - 10,
-              height: size - 10,
-              // The foreground border sits on top of the CircleAvatar so the
-              // avatar keeps its thin light ring without an extra wrapper.
-              foregroundDecoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.28),
-                  width: 2,
-                ),
-              ),
-              child: CircleAvatar(
-                backgroundColor: const Color(0xFF0D3F38),
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: size * 0.31,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.plum.withValues(alpha: isDark ? 0.5 : 0.2),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
+        ),
+        child: CircleAvatar(
+          radius: radius,
+          backgroundColor: AppTheme.plum,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: radius * 0.2),
+              child: Text(
+                initials,
+                maxLines: 1,
+                style: TextStyle(
+                  color: AppTheme.surface,
+                  fontSize: radius * 0.74,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.2,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _MatricPill extends StatelessWidget {
-  const _MatricPill({required this.matricNumber});
-
-  final String matricNumber;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.badge_outlined,
-            size: 15,
-            color: Colors.white.withValues(alpha: 0.85),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              matricNumber,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GlassChip extends StatelessWidget {
-  const _GlassChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LevelBadge extends StatelessWidget {
-  const _LevelBadge({required this.level});
+class _LevelPill extends StatelessWidget {
+  const _LevelPill({required this.level});
 
   final String level;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2B552),
-        borderRadius: BorderRadius.circular(12),
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.school_rounded, size: 16, color: Color(0xFF2E220D)),
-          const SizedBox(width: 7),
-          Text(
-            level,
-            style: const TextStyle(
-              color: Color(0xFF2E220D),
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
+      child: Text(
+        level,
+        style: TextStyle(
+          color: colors.onSecondaryContainer,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          height: 1.05,
+        ),
       ),
     );
   }
 }
 
-class _SoftCircle extends StatelessWidget {
-  const _SoftCircle({required this.size, required this.opacity});
+class _MatricPanel extends StatelessWidget {
+  const _MatricPanel({
+    required this.matricNumber,
+    required this.isSmall,
+    required this.isWide,
+  });
 
-  final double size;
-  final double opacity;
+  final String matricNumber;
+  final bool isSmall;
+  final bool isWide;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
-      width: size,
-      height: size,
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isWide ? 18 : 14,
+        vertical: isWide ? 13 : 10,
+      ),
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: opacity),
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Text(
+            'Matric no.',
+            style: TextStyle(
+              color: colors.onPrimaryContainer.withValues(alpha: 0.72),
+              fontSize: isSmall ? 11 : 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              matricNumber,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: colors.onPrimaryContainer,
+                fontSize: isSmall ? 14 : 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

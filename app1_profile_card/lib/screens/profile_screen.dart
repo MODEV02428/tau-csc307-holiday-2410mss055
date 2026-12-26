@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/student_profile.dart';
-import '../widgets/contact_tile.dart';
+import '../theme/app_theme.dart';
+import '../widgets/contact_row.dart';
 import '../widgets/id_card.dart';
-import '../widgets/section_card.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -24,171 +24,138 @@ class ProfileScreen extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('$label copied to clipboard'),
+        content: Text(
+          '$label copied',
+          style: TextStyle(
+            color: isDark ? AppTheme.ink : AppTheme.surface,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        backgroundColor: isDark ? AppTheme.darkInk : AppTheme.ink,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 0,
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
     final githubValue = '@${myProfile.githubHandle}';
 
-    final aboutCard = SectionCard(
-      title: 'About me',
-      icon: Icons.auto_stories_outlined,
-      child: Text(
-        myProfile.bio,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          height: 1.65,
-          color: colors.onSurface.withValues(alpha: 0.82),
-        ),
-      ),
-    );
+    final profileSection = _ProfileSection(bio: myProfile.bio);
 
-    final contactCard = SectionCard(
-      title: 'Contact',
-      icon: Icons.alternate_email_rounded,
-      trailing: Text(
-        'Tap to copy',
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: colors.onSurface.withValues(alpha: 0.48),
-          fontWeight: FontWeight.w600,
+    final contactSection = _ContactSection(
+      trailing: 'Tap to copy',
+      children: [
+        ContactRow(
+          icon: Icons.mail_outline_rounded,
+          label: 'Email',
+          value: myProfile.email,
+          onTap: () =>
+              _copyToClipboard(context, label: 'Email', value: myProfile.email),
         ),
-      ),
-      child: Column(
-        children: [
-          ContactTile(
-            label: 'Email',
-            value: myProfile.email,
-            icon: Icons.mail_outline_rounded,
-            accent: colors.primary,
-            onTap: () => _copyToClipboard(
-              context,
-              label: 'Email',
-              value: myProfile.email,
-            ),
-          ),
-          Divider(height: 1, color: colors.outlineVariant),
-          ContactTile(
-            label: 'Phone',
+        ContactRow(
+          icon: Icons.phone_outlined,
+          label: 'Phone',
+          value: myProfile.phone,
+          onTap: () => _copyToClipboard(
+            context,
+            label: 'Phone number',
             value: myProfile.phone,
-            icon: Icons.call_outlined,
-            accent: colors.secondary,
-            onTap: () => _copyToClipboard(
-              context,
-              label: 'Phone number',
-              value: myProfile.phone,
-            ),
           ),
-          Divider(height: 1, color: colors.outlineVariant),
-          ContactTile(
-            label: 'GitHub',
+        ),
+        ContactRow(
+          icon: Icons.code_rounded,
+          label: 'GitHub',
+          value: githubValue,
+          onTap: () => _copyToClipboard(
+            context,
+            label: 'GitHub handle',
             value: githubValue,
-            icon: Icons.code_rounded,
-            accent: isDark ? const Color(0xFF9CC4FF) : const Color(0xFF33618F),
-            onTap: () => _copyToClipboard(
-              context,
-              label: 'GitHub handle',
-              value: githubValue,
-            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.alphaBlend(
-                colors.primary.withValues(alpha: isDark ? 0.10 : 0.055),
-                theme.scaffoldBackgroundColor,
-              ),
-              theme.scaffoldBackgroundColor,
-            ],
-            stops: const [0.0, 0.42],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _TopBar(
-                      isDarkMode: isDarkMode,
-                      onToggleTheme: onToggleTheme,
-                    ),
-                    const SizedBox(height: 22),
-                    const StudentIdCard(student: myProfile),
-                    const SizedBox(height: 18),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        // On tablets and wide phones the two cards sit side by
-                        // side; on a normal phone they stack.
-                        final isWide = constraints.maxWidth >= 700;
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, viewport) {
+            final isWidePage = viewport.maxWidth >= 720;
+            final horizontal = isWidePage ? 32.0 : 20.0;
 
-                        if (isWide) {
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                horizontal,
+                isWidePage ? 24 : 12,
+                horizontal,
+                28,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Masthead(
+                        isDarkMode: isDarkMode,
+                        onToggleTheme: onToggleTheme,
+                      ),
+                      const SizedBox(height: 16),
+                      const StudentIdCard(student: myProfile),
+                      const SizedBox(height: 22),
+                      LayoutBuilder(
+                        builder: (context, content) {
+                          // Bio and contact sit side by side once there is
+                          // enough room; otherwise they stack in reading order.
+                          final twoColumns = content.maxWidth >= 720;
+
+                          if (twoColumns) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 5, child: profileSection),
+                                const SizedBox(width: 28),
+                                Expanded(flex: 6, child: contactSection),
+                              ],
+                            );
+                          }
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(flex: 5, child: aboutCard),
-                              const SizedBox(width: 18),
-                              Expanded(flex: 6, child: contactCard),
+                              profileSection,
+                              const SizedBox(height: 18),
+                              contactSection,
                             ],
                           );
-                        }
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            aboutCard,
-                            const SizedBox(height: 16),
-                            contactCard,
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 22),
-                    Center(
-                      child: Text(
-                        'CSC 307  •  Holiday Practical',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurface.withValues(alpha: 0.42),
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                        ),
+                        },
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      _Colophon(ruleColor: colors.outlineVariant),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.isDarkMode, required this.onToggleTheme});
+class _Masthead extends StatelessWidget {
+  const _Masthead({required this.isDarkMode, required this.onToggleTheme});
 
   final bool isDarkMode;
   final ValueChanged<bool> onToggleTheme;
@@ -202,79 +169,277 @@ class _TopBar extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 38,
-          height: 38,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(12),
+            gradient: const LinearGradient(
+              colors: [AppTheme.plum, AppTheme.plumDeep],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.plum.withValues(alpha: isDark ? 0.4 : 0.22),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          child: Icon(Icons.school_rounded, color: colors.onPrimary, size: 21),
+          child: const Icon(
+            Icons.person_rounded,
+            color: AppTheme.surface,
+            size: 22,
+          ),
         ),
-        const SizedBox(width: 11),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'STUDENT PROFILE',
+                'Student ID',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: colors.primary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.8,
+                  color: colors.onSurface,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.5,
+                  height: 1.1,
                 ),
               ),
               Text(
-                'My digital ID',
+                'Digital profile',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+                style: TextStyle(
+                  color: colors.onSurface.withValues(alpha: 0.55),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Container(
-          padding: const EdgeInsets.only(left: 10, right: 4, top: 3, bottom: 3),
+          padding: const EdgeInsets.only(left: 12, right: 3),
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: colors.outlineVariant.withValues(
-                alpha: isDark ? 0.6 : 0.9,
-              ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(color: colors.outlineVariant),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                size: 18,
-                color: isDarkMode ? colors.secondary : colors.primary,
-              ),
-              const SizedBox(width: 2),
-              Tooltip(
-                message: isDarkMode
-                    ? 'Switch to light mode'
-                    : 'Switch to dark mode',
-                child: Switch(
-                  key: const Key('themeToggle'),
-                  value: isDarkMode,
-                  onChanged: onToggleTheme,
+              Text(
+                isDarkMode ? 'Dark' : 'Light',
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
+              const SizedBox(width: 2),
+              Switch(
+                key: const Key('themeToggle'),
+                value: isDarkMode,
+                onChanged: onToggleTheme,
+                activeThumbColor: isDark
+                    ? AppTheme.darkBackground
+                    : AppTheme.surface,
+                activeTrackColor: colors.primary,
+                inactiveThumbColor: AppTheme.plum,
+                inactiveTrackColor: colors.primaryContainer,
+                trackOutlineColor: WidgetStatePropertyAll(
+                  colors.outlineVariant,
+                ),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileSection extends StatelessWidget {
+  const _ProfileSection({required this.bio});
+
+  final String bio;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeading(title: 'Profile'),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.plum.withValues(alpha: isDark ? 0.24 : 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.format_quote_rounded,
+                  size: 20,
+                  color: colors.onSecondaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  bio,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ContactSection extends StatelessWidget {
+  const _ContactSection({required this.trailing, required this.children});
+
+  final String trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeading(
+          title: 'Contact',
+          trailing: Text(
+            trailing,
+            style: TextStyle(
+              color: colors.onSurface.withValues(alpha: 0.5),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...children,
+      ],
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: colors.secondary,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Text(
+          title,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 15.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Container(height: 1, color: colors.outlineVariant)),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+      ],
+    );
+  }
+}
+
+class _Colophon extends StatelessWidget {
+  const _Colophon({required this.ruleColor});
+
+  final Color ruleColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textStyle = TextStyle(
+      color: colors.onSurface.withValues(alpha: 0.46),
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.2,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(height: 1, color: ruleColor),
+        const SizedBox(height: 12),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('CSC 307', style: textStyle),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Container(
+                  width: 3,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: colors.secondary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Text('Holiday Practical', style: textStyle),
             ],
           ),
         ),
